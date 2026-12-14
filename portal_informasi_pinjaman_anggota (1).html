@@ -1,0 +1,1553 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Portal Informasi Pinjaman Anggota</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class'
+        }
+    </script>
+    <!-- Font Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            perspective: 1400px;
+        }
+        .fade-in {
+            animation: fadeIn 0.3s ease-in-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        /* ========================================== */
+        /* EFEK 3 DIMENSI (3D DEPTH, TILT & TACTILE) */
+        /* ========================================== */
+        .scene-3d {
+            perspective: 1400px;
+            transform-style: preserve-3d;
+        }
+        .card-3d-surface {
+            transform-style: preserve-3d;
+            transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.3s ease;
+            box-shadow:
+                0 22px 45px -12px rgba(15, 23, 42, 0.22),
+                0 8px 18px -6px rgba(37, 99, 235, 0.14),
+                inset 0 1px 0 0 rgba(255, 255, 255, 0.75);
+        }
+        .dark .card-3d-surface {
+            box-shadow:
+                0 25px 55px -12px rgba(0, 0, 0, 0.65),
+                0 10px 24px -8px rgba(59, 130, 246, 0.22),
+                inset 0 1px 0 0 rgba(255, 255, 255, 0.12);
+        }
+        /* Lapisan Elevasi Z-Axis di dalam Kartu 3D */
+        .layer-z-10 {
+            transform: translateZ(18px);
+        }
+        .layer-z-20 {
+            transform: translateZ(34px);
+        }
+        .layer-z-30 {
+            transform: translateZ(52px);
+        }
+        /* Sorotan Cahaya Dinamis Mengikuti Kursor (3D Specular Glare) */
+        .glare-3d {
+            pointer-events: none;
+            position: absolute;
+            inset: 0;
+            border-radius: inherit;
+            background: radial-gradient(
+                circle at var(--glare-x, 50%) var(--glare-y, 50%),
+                rgba(255, 255, 255, 0.28) 0%,
+                rgba(255, 255, 255, 0.06) 35%,
+                transparent 70%
+            );
+            opacity: 0;
+            transition: opacity 0.3s ease;
+            z-index: 20;
+        }
+        .card-3d-surface:hover .glare-3d {
+            opacity: 1;
+        }
+        /* Tombol 3D Tactile (Efek Ketebalan & Ditekan ke Dalam) */
+        .btn-3d {
+            box-shadow: 0 5px 0 #1d4ed8, 0 12px 20px -4px rgba(37, 99, 235, 0.4);
+            transform: translateY(0) translateZ(24px);
+            transition: transform 0.15s ease, box-shadow 0.15s ease, filter 0.2s ease;
+        }
+        .btn-3d:hover:not(:disabled) {
+            transform: translateY(-2px) translateZ(28px);
+            box-shadow: 0 7px 0 #1d4ed8, 0 16px 26px -4px rgba(37, 99, 235, 0.5);
+        }
+        .btn-3d:active:not(:disabled) {
+            transform: translateY(4px) translateZ(16px);
+            box-shadow: 0 1px 0 #1d4ed8, 0 5px 10px -2px rgba(37, 99, 235, 0.35);
+        }
+        .btn-3d:disabled {
+            box-shadow: none;
+        }
+        /* Input Recessed 3D (Efek Cekung ke Dalam) */
+        .input-3d {
+            box-shadow: inset 0 2px 5px rgba(15, 23, 42, 0.08);
+        }
+        .dark .input-3d {
+            box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.45);
+        }
+        /* Grid Lantai Perspektif 3D Halus */
+        .floor-grid-3d {
+            background-image:
+                linear-gradient(to right, rgba(59, 130, 246, 0.08) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(59, 130, 246, 0.08) 1px, transparent 1px);
+            background-size: 44px 44px;
+            transform: rotateX(62deg) scale(1.8);
+            transform-origin: center bottom;
+            mask-image: linear-gradient(to top, rgba(0, 0, 0, 0.65), transparent 75%);
+            -webkit-mask-image: linear-gradient(to top, rgba(0, 0, 0, 0.65), transparent 75%);
+        }
+        /* Bentuk Geometris 3D Melayang di Latar Belakang */
+        @keyframes floatGeo3D {
+            0%, 100% { transform: translateY(0) rotate(0deg) scale(1); }
+            50% { transform: translateY(-22px) rotate(16deg) scale(1.06); }
+        }
+        @keyframes floatGeoReverse3D {
+            0%, 100% { transform: translateY(0) rotate(0deg) scale(1); }
+            50% { transform: translateY(20px) rotate(-18deg) scale(0.95); }
+        }
+        .geo-shape-1 {
+            animation: floatGeo3D 9s ease-in-out infinite;
+        }
+        .geo-shape-2 {
+            animation: floatGeoReverse3D 11s ease-in-out infinite;
+        }
+        /* Animasi Bertahap & Interaktif Form Login */
+        @keyframes slideUpField {
+            0% { opacity: 0; transform: translateY(18px) translateZ(0) scale(0.98); }
+            100% { opacity: 1; transform: translateY(0) translateZ(20px) scale(1); }
+        }
+        @keyframes shimmerSweep {
+            0% { transform: translateX(-120%) skewX(-20deg); }
+            100% { transform: translateX(220%) skewX(-20deg); }
+        }
+        @keyframes shakeError {
+            0%, 100% { transform: translateX(0) translateZ(20px); }
+            20%, 60% { transform: translateX(-6px) translateZ(20px); }
+            40%, 80% { transform: translateX(6px) translateZ(20px); }
+        }
+        @keyframes floatPulse3D {
+            0%, 100% { transform: translateY(0) translateZ(48px) rotateY(-4deg); }
+            50% { transform: translateY(-6px) translateZ(58px) rotateY(4deg); }
+        }
+        .animate-field-1 {
+            opacity: 0;
+            animation: slideUpField 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.12s forwards;
+        }
+        .animate-field-2 {
+            opacity: 0;
+            animation: slideUpField 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.26s forwards;
+        }
+        .animate-field-3 {
+            opacity: 0;
+            animation: slideUpField 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.40s forwards;
+        }
+        .animate-field-4 {
+            opacity: 0;
+            animation: slideUpField 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.52s forwards;
+        }
+        .logo-float {
+            transform: translateZ(48px);
+            box-shadow: 0 18px 30px -8px rgba(15, 23, 42, 0.35), 0 4px 0 rgba(255, 255, 255, 0.5);
+        }
+        /* Animasi Judul "KPN UNRAM" 3D & Kilau Gradien */
+        @keyframes titleCharPop3D {
+            0% {
+                opacity: 0;
+                transform: translateY(20px) rotateX(-75deg) scale(0.75);
+                filter: blur(4px);
+            }
+            65% {
+                opacity: 1;
+                transform: translateY(-4px) rotateX(12deg) scale(1.06);
+                filter: blur(0);
+            }
+            100% {
+                opacity: 1;
+                transform: translateY(0) rotateX(0deg) scale(1);
+                filter: blur(0);
+            }
+        }
+        @keyframes titleWaveFloat {
+            0%, 100% {
+                transform: translateY(0) translateZ(26px);
+            }
+            50% {
+                transform: translateY(-4px) translateZ(34px);
+            }
+        }
+        @keyframes titleGradientFlow {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+        .portal-title-3d {
+            display: inline-flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            perspective: 900px;
+            transform-style: preserve-3d;
+            letter-spacing: 0.06em;
+        }
+        .portal-char {
+            display: inline-block;
+            opacity: 0;
+            color: #ffffff;
+            text-shadow:
+                0 1px 0 #dbeafe,
+                0 2px 0 #93c5fd,
+                0 3px 0 #60a5fa,
+                0 4px 0 #3b82f6,
+                0 5px 0 #2563eb,
+                0 6px 0 #1d4ed8,
+                0 7px 0 #1e40af,
+                0 8px 0 #1e3a8a,
+                0 12px 18px rgba(2, 6, 23, 0.55),
+                0 0 18px rgba(191, 219, 254, 0.45);
+            animation:
+                titleCharPop3D 0.65s cubic-bezier(0.22, 1, 0.36, 1) var(--char-delay, 0ms) forwards,
+                titleWaveFloat 3.2s ease-in-out calc(var(--char-delay, 0ms) + 700ms) infinite;
+            transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), text-shadow 0.25s ease;
+        }
+        .portal-char:hover {
+            transform: translateY(-7px) rotateX(14deg) scale(1.18) translateZ(46px) !important;
+            text-shadow:
+                0 1px 0 #ffffff,
+                0 2px 0 #bae6fd,
+                0 3px 0 #7dd3fc,
+                0 4px 0 #38bdf8,
+                0 5px 0 #0284c7,
+                0 6px 0 #0369a1,
+                0 7px 0 #075985,
+                0 8px 0 #0c4a6e,
+                0 16px 24px rgba(2, 6, 23, 0.65),
+                0 0 24px rgba(255, 255, 255, 0.85);
+        }
+        /* Animasi Ornamen Latar Belakang & Transisi Dasbor */
+        @keyframes blobOrbit {
+            0%, 100% { transform: translate(0, 0) scale(1); }
+            33% { transform: translate(24px, -28px) scale(1.06); }
+            66% { transform: translate(-20px, 18px) scale(0.95); }
+        }
+        @keyframes cardPopIn {
+            0% { opacity: 0; transform: translateY(24px) rotateX(10deg) scale(0.95); }
+            100% { opacity: 1; transform: translateY(0) rotateX(0deg) scale(1); }
+        }
+        @keyframes pulseRing {
+            0% { box-shadow: 0 5px 0 #1d4ed8, 0 0 0 0 rgba(37, 99, 235, 0.4); }
+            70% { box-shadow: 0 5px 0 #1d4ed8, 0 0 0 10px rgba(37, 99, 235, 0); }
+            100% { box-shadow: 0 5px 0 #1d4ed8, 0 0 0 0 rgba(37, 99, 235, 0); }
+        }
+        @keyframes spinSlow {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+        .bg-blob-1 {
+            animation: blobOrbit 14s ease-in-out infinite;
+        }
+        .bg-blob-2 {
+            animation: blobOrbit 18s ease-in-out infinite reverse;
+        }
+        .card-stagger {
+            opacity: 0;
+            animation: cardPopIn 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+        .btn-pulse-ready {
+            animation: pulseRing 2.2s infinite;
+        }
+        .spin-once {
+            animation: spinSlow 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        @keyframes rippleExpand {
+            0% { transform: scale(0); opacity: 0.45; }
+            100% { transform: scale(3.5); opacity: 0; }
+        }
+        .ripple-circle {
+            position: absolute;
+            border-radius: 9999px;
+            background: rgba(255, 255, 255, 0.4);
+            pointer-events: none;
+            animation: rippleExpand 0.6s ease-out forwards;
+        }
+        @keyframes viewSwitchIn {
+            0% { opacity: 0; transform: translateY(14px) rotateX(6deg); }
+            100% { opacity: 1; transform: translateY(0) rotateX(0deg); }
+        }
+        .view-switch-anim {
+            animation: viewSwitchIn 0.4s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+        .input-group-anim:focus-within .input-icon-anim {
+            color: #2563eb;
+            transform: scale(1.15) rotate(-4deg) translateZ(10px);
+        }
+        .dark .input-group-anim:focus-within .input-icon-anim {
+            color: #60a5fa;
+        }
+        .input-group-anim:focus-within .input-box-anim {
+            transform: translateY(-1px);
+            box-shadow: inset 0 1px 3px rgba(15, 23, 42, 0.05), 0 8px 20px -6px rgba(37, 99, 235, 0.28);
+        }
+        .btn-shine {
+            position: relative;
+            overflow: hidden;
+        }
+        .btn-shine::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 45%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.32), transparent);
+            transform: translateX(-120%) skewX(-20deg);
+            transition: none;
+        }
+        .btn-shine:hover:not(:disabled)::after {
+            animation: shimmerSweep 0.85s ease-in-out;
+        }
+        .shake-invalid {
+            animation: shakeError 0.4s ease-in-out;
+        }
+        /* Custom scrollbar untuk tabel */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        .dark ::-webkit-scrollbar-track {
+            background: #1e293b;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 3px;
+        }
+        .dark ::-webkit-scrollbar-thumb {
+            background: #475569;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        /* Latar Belakang Gambar Khusus Mode Gelap */
+        html.dark body {
+            background-color: #020617;
+            background-image: linear-gradient(rgba(2, 6, 23, 0.78), rgba(2, 6, 23, 0.88)),
+                              url('https://drive.google.com/thumbnail?id=101IT4slqV-5AMfPzab4_ys71W5sebnrn&sz=w1920'),
+                              url('https://lh3.googleusercontent.com/d/101IT4slqV-5AMfPzab4_ys71W5sebnrn');
+            background-size: cover;
+            background-position: center;
+            background-attachment: fixed;
+            background-repeat: no-repeat;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col bg-slate-100 dark:bg-slate-950 text-slate-800 dark:text-slate-100 transition-colors duration-200">
+
+    <!-- Notifikasi / Message Box (Pengganti Alert) -->
+    <div id="toast-container" class="fixed top-16 right-4 z-50 flex flex-col gap-2 max-w-sm w-full px-4 sm:px-0"></div>
+
+    <!-- ========================================== -->
+    <!-- HALAMAN LOGIN 3D -->
+    <!-- ========================================== -->
+    <div id="login-view" class="scene-3d relative flex-grow flex items-center justify-center p-4 overflow-hidden">
+        <!-- Kanvas Partikel Interaktif & Lantai Grid Perspektif 3D -->
+        <div aria-hidden="true" class="pointer-events-none absolute inset-0 overflow-hidden">
+            <canvas id="login-particles-canvas" class="absolute inset-0 w-full h-full opacity-70 dark:opacity-80"></canvas>
+            <div class="floor-grid-3d absolute inset-x-0 bottom-0 h-2/3"></div>
+            <div class="bg-blob-1 absolute -top-24 -left-24 w-72 h-72 rounded-full bg-blue-400/25 dark:bg-blue-600/20 blur-3xl"></div>
+            <div class="bg-blob-2 absolute -bottom-24 -right-24 w-80 h-80 rounded-full bg-indigo-400/25 dark:bg-indigo-600/20 blur-3xl"></div>
+            <!-- Ornamen Kubus / Kaca 3D Melayang -->
+            <div class="geo-shape-1 hidden sm:block absolute top-1/4 left-[14%] w-16 h-16 rounded-2xl bg-gradient-to-br from-blue-400/20 to-indigo-500/10 border border-white/40 dark:border-blue-400/20 backdrop-blur-sm shadow-xl"></div>
+            <div class="geo-shape-2 hidden sm:block absolute bottom-1/4 right-[14%] w-20 h-20 rounded-3xl bg-gradient-to-tr from-indigo-400/20 to-sky-400/10 border border-white/40 dark:border-indigo-400/20 backdrop-blur-sm shadow-xl"></div>
+        </div>
+
+        <!-- Tombol Tema Samping Kanan Paling Atas (Halaman Login) -->
+        <div class="fixed top-4 right-4 z-40">
+            <button type="button" id="theme-toggle-login" title="Ganti Tema"
+                class="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white/90 dark:bg-slate-900/90 backdrop-blur-md hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 shadow-lg text-xs font-semibold transition-all hover:scale-105 active:scale-95">
+                <i data-lucide="moon" class="w-4 h-4 text-indigo-600 dark:hidden"></i>
+                <i data-lucide="sun" class="w-4 h-4 text-amber-400 hidden dark:block"></i>
+                <span class="theme-label">Gelap</span>
+            </button>
+        </div>
+
+        <!-- Kartu Utama Login 3D Berlapis (Diam / Stabil) -->
+        <div id="login-card-box" class="card-3d-surface relative z-10 bg-white/95 dark:bg-slate-900/90 dark:backdrop-blur-md w-full max-w-md rounded-2xl border border-white/80 dark:border-slate-700/80 fade-in">
+            <div class="glare-3d"></div>
+
+            <!-- Header Login 3D dengan Kedalaman Z -->
+            <div class="bg-gradient-to-br from-blue-600 via-blue-700 to-indigo-900 p-8 text-white text-center rounded-t-2xl shadow-inner relative" style="transform-style: preserve-3d;">
+                <div class="logo-float w-20 h-20 bg-white/95 backdrop-blur-sm rounded-2xl flex items-center justify-center mx-auto mb-4 border border-white/40 p-2 overflow-hidden">
+                    <img src="https://drive.google.com/thumbnail?id=1C5jUqDv-1XWXYrwG74XcELc4ThYY_4J3&sz=w400" 
+                         alt="Logo KPN UNRAM" 
+                         class="w-full h-full object-contain rounded-xl"
+                         onerror="this.onerror=null; this.src='https://lh3.googleusercontent.com/d/1C5jUqDv-1XWXYrwG74XcELc4ThYY_4J3';">
+                </div>
+                <h1 id="portal-main-title" aria-label="KPN UNRAM" class="layer-z-30 portal-title-3d text-3xl sm:text-4xl font-black tracking-wider uppercase">KPN UNRAM</h1>
+                <p id="login-subtitle" class="layer-z-10 text-blue-100 text-sm mt-2 min-h-[20px]">Silakan masuk menggunakan NIP dan Password Anda</p>
+            </div>
+
+            <!-- Form Login 3D -->
+            <form id="login-form" class="p-8 space-y-5" style="transform-style: preserve-3d;">
+                <div id="nip-field-wrapper" class="animate-field-1 input-group-anim">
+                    <div class="flex items-center justify-between mb-1.5">
+                        <label for="nip" class="block text-sm font-medium text-slate-700 dark:text-slate-300 transition-colors">Nomor Induk Pegawai (NIP)</label>
+                        <span id="nip-status-badge" class="hidden items-center gap-1 text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 fade-in">
+                            <i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i> Terisi
+                        </span>
+                    </div>
+                    <div class="relative">
+                        <div class="input-icon-anim absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400 transition-all duration-300">
+                            <i data-lucide="user" class="w-5 h-5"></i>
+                        </div>
+                        <input type="text" id="nip" required placeholder="Masukkan NIP Anda"
+                            class="input-3d input-box-anim w-full pl-11 pr-4 py-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm text-slate-800 dark:text-slate-100 focus:bg-white dark:focus:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-transparent transition-all duration-300">
+                    </div>
+                </div>
+
+                <div id="password-field-wrapper" class="animate-field-2 input-group-anim">
+                    <div class="flex items-center justify-between mb-1.5">
+                        <label for="password" class="block text-sm font-medium text-slate-700 dark:text-slate-300 transition-colors">Password</label>
+                        <span id="pass-status-badge" class="hidden items-center gap-1 text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 fade-in">
+                            <i data-lucide="shield-check" class="w-3.5 h-3.5"></i> Terisi
+                        </span>
+                    </div>
+                    <div class="relative">
+                        <div class="input-icon-anim absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400 transition-all duration-300">
+                            <i data-lucide="lock" class="w-5 h-5"></i>
+                        </div>
+                        <input type="password" id="password" required placeholder="Masukkan Password"
+                            class="input-3d input-box-anim w-full pl-11 pr-11 py-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm text-slate-800 dark:text-slate-100 focus:bg-white dark:focus:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-transparent transition-all duration-300">
+                        <button type="button" id="toggle-password" class="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-transform duration-200 active:scale-90">
+                            <i data-lucide="eye" class="w-5 h-5"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Indikator Status Koneksi Google Sheets -->
+                <div id="sheet-connection-banner" class="hidden rounded-xl p-3 text-xs bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-200 space-y-1.5">
+                    <div class="flex items-start gap-2">
+                        <i data-lucide="alert-circle" class="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5"></i>
+                        <div>
+                            <p class="font-semibold">Spreadsheet Belum Terbuka untuk Publik</p>
+                            <p class="text-[11px] opacity-90 mt-0.5">Buka file Google Sheets Anda &rarr; klik <strong>Bagikan (Share)</strong> &rarr; ubah Akses Umum menjadi <strong>"Siapa saja yang memiliki link (Pelihat)"</strong>, atau klik tombol di bawah untuk menguji tampilan dengan akun demo.</p>
+                        </div>
+                    </div>
+                    <div class="pt-1 flex justify-end">
+                        <button type="button" id="btn-demo-login" class="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-semibold text-[11px] shadow-sm transition-colors">
+                            Coba Masuk Mode Demo
+                        </button>
+                    </div>
+                </div>
+
+                <div class="animate-field-3 pt-1">
+                    <button type="submit" id="btn-login"
+                        class="btn-3d btn-shine group w-full py-3.5 px-4 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-600 disabled:from-slate-300 disabled:to-slate-300 dark:disabled:from-slate-700 dark:disabled:to-slate-700 disabled:cursor-not-allowed text-white font-semibold rounded-xl flex items-center justify-center gap-2">
+                        <span id="btn-login-text">Masuk ke Sistem</span>
+                        <i id="btn-login-icon" data-lucide="arrow-right" class="w-4 h-4 transition-transform duration-300 group-hover:translate-x-1.5"></i>
+                    </button>
+                </div>
+
+                <!-- Tautan Formulir & Layanan KPN di Halaman Login -->
+                <div class="animate-field-4 pt-4 border-t border-slate-100 dark:border-slate-800 grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-center">
+                    <a href="https://docs.google.com/document/d/1JD-LvWyeMW9nSCFYyDwdfuG7a2Uxq844/edit?usp=drive_link&ouid=112490947408300010603&rtpof=true&sd=true" 
+                       target="_blank" rel="noopener noreferrer"
+                       class="inline-flex items-center justify-center gap-2 w-full py-2.5 px-3 bg-blue-50 dark:bg-blue-950/60 hover:bg-blue-100 dark:hover:bg-blue-900/60 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800 rounded-xl text-xs font-semibold transition-all hover:-translate-y-0.5 shadow-sm">
+                        <i data-lucide="file-text" class="w-4 h-4 text-blue-600 dark:text-blue-400 shrink-0"></i>
+                        <span>Formulir Pinjaman</span>
+                    </a>
+                    <a href="https://wa.me/6285338833172?text=Halo%20Admin%20Layanan%20KPN%2C%20saya%20membutuhkan%20bantuan%20terkait%20informasi%20pinjaman%20anggota." 
+                       target="_blank" rel="noopener noreferrer"
+                       class="inline-flex items-center justify-center gap-2 w-full py-2.5 px-3 bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 rounded-xl text-xs font-semibold transition-all hover:-translate-y-0.5 shadow-sm">
+                        <svg class="w-4 h-4 fill-current text-emerald-600 dark:text-emerald-400 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.582 2.128 2.182-.573c.978.58 1.911.928 3.145.929 3.178 0 5.767-2.587 5.768-5.766.001-3.187-2.575-5.77-5.764-5.771zm3.392 8.244c-.144.405-.837.774-1.17.824-.299.045-.677.063-1.092-.069-.252-.08-.575-.187-.988-.365-1.739-.751-2.874-2.502-2.961-2.617-.087-.116-.708-.94-.708-1.793s.448-1.273.607-1.446c.159-.173.346-.217.462-.217l.332.006c.106.005.249-.04.39.298.144.347.491 1.2.534 1.287.043.087.072.188.014.304-.058.116-.087.188-.173.289l-.26.304c-.087.086-.177.18-.076.354.101.174.449.741.964 1.201.662.591 1.221.774 1.394.86s.274.072.376-.043c.101-.116.433-.506.549-.68.116-.173.231-.145.39-.087s1.011.477 1.184.564.289.13.332.202c.045.072.045.419-.1.824zm-3.423-14.416c-6.627 0-12 5.373-12 12s5.373 12 12 12 12-5.373 12-12-5.373-12-12-12zm.029 18.88c-1.161 0-2.305-.292-3.318-.844l-3.677.964.984-3.595c-.607-1.052-.927-2.246-.926-3.468.001-3.825 3.113-6.937 6.937-6.937 1.856.001 3.598.723 4.907 2.034 1.31 1.311 2.031 3.054 2.03 4.908-.001 3.825-3.113 6.938-6.937 6.938z"/>
+                        </svg>
+                        <span>Layanan KPN</span>
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- HALAMAN DASBOR UTAMA 3D -->
+    <!-- ========================================== -->
+    <div id="dashboard-view" class="hidden flex-grow flex flex-col fade-in">
+        <!-- Navbar 3D Mengambang -->
+        <header class="bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 sticky top-0 z-30 shadow-sm transition-colors">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 bg-white border border-slate-200 dark:border-slate-700 rounded-xl flex items-center justify-center shadow-md p-1 overflow-hidden">
+                        <img src="https://drive.google.com/thumbnail?id=1C5jUqDv-1XWXYrwG74XcELc4ThYY_4J3&sz=w200" 
+                             alt="Logo" 
+                             class="w-full h-full object-contain rounded-lg"
+                             onerror="this.onerror=null; this.src='https://lh3.googleusercontent.com/d/1C5jUqDv-1XWXYrwG74XcELc4ThYY_4J3';">
+                    </div>
+                    <div>
+                        <span class="font-bold text-slate-800 dark:text-white text-lg tracking-tight block leading-none">Rincian Pinjaman</span>
+                        <span class="text-[11px] text-slate-500 dark:text-slate-400 font-medium">Sistem Informasi Anggota 3D</span>
+                    </div>
+                </div>
+
+                <!-- Kontrol Kanan Paling Atas -->
+                <div class="flex items-center gap-2 sm:gap-2.5">
+                    <button id="btn-sync-dash" title="Perbarui Data" class="p-2 text-slate-500 dark:text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-blue-50 dark:hover:bg-slate-800 rounded-xl transition-colors">
+                        <i data-lucide="refresh-cw" class="w-5 h-5"></i>
+                    </button>
+                    <button id="btn-logout" class="flex items-center gap-2 px-3.5 py-2 bg-rose-50 dark:bg-rose-950/60 hover:bg-rose-100 dark:hover:bg-rose-900/60 text-rose-600 dark:text-rose-400 text-sm font-semibold rounded-xl transition-all hover:-translate-y-0.5 shadow-sm">
+                        <i data-lucide="log-out" class="w-4 h-4"></i>
+                        <span class="hidden sm:inline">Keluar</span>
+                    </button>
+                    <button type="button" id="theme-toggle-dash" title="Ganti Tema"
+                        class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold transition-all hover:-translate-y-0.5 shadow-sm">
+                        <i data-lucide="moon" class="w-4 h-4 text-indigo-600 dark:hidden"></i>
+                        <i data-lucide="sun" class="w-4 h-4 text-amber-400 hidden dark:block"></i>
+                        <span class="theme-label hidden sm:inline">Gelap</span>
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Konten Utama -->
+        <main class="scene-3d flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
+            
+            <!-- Kartu Profil Anggota 3D -->
+            <div data-tilt-3d="4" class="card-3d-surface card-stagger relative bg-white/95 dark:bg-slate-900/90 dark:backdrop-blur-md rounded-2xl p-6 border border-slate-200/80 dark:border-slate-800">
+                <div class="glare-3d"></div>
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-4" style="transform-style: preserve-3d;">
+                    <div class="flex items-center gap-4">
+                        <div class="layer-z-20 w-14 h-14 rounded-2xl bg-gradient-to-br from-blue-600 to-indigo-700 text-white flex items-center justify-center font-bold text-xl shadow-lg shrink-0" id="avatar-initials">
+                            --
+                        </div>
+                        <div class="layer-z-10">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <h2 class="text-xl font-bold text-slate-800 dark:text-white" id="disp-nama">-</h2>
+                                <span class="px-2.5 py-0.5 bg-blue-50 dark:bg-blue-950/70 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800 rounded-lg text-xs font-semibold shadow-sm" id="disp-nip">NIP: -</span>
+                            </div>
+                            <p class="text-sm text-slate-500 dark:text-slate-400 mt-1 flex items-center gap-1.5">
+                                <i data-lucide="building-2" class="w-4 h-4 text-slate-400"></i>
+                                <span id="disp-unit">-</span>
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- Ringkasan Total Pinjaman & Sisa Kewajiban dengan Animasi Hitung Naik -->
+                    <div class="layer-z-10 grid grid-cols-2 sm:grid-cols-3 gap-3 pt-3 md:pt-0 border-t md:border-t-0 border-slate-100 dark:border-slate-800">
+                        <div class="px-3.5 py-2.5 rounded-xl bg-blue-50/80 dark:bg-blue-950/40 border border-blue-100 dark:border-blue-900/60">
+                            <span class="text-[11px] font-semibold text-blue-600 dark:text-blue-400 block">Total Pinjaman</span>
+                            <span id="summary-total-pinjaman" class="text-sm sm:text-base font-bold text-slate-800 dark:text-white">Rp 0</span>
+                        </div>
+                        <div class="px-3.5 py-2.5 rounded-xl bg-amber-50/80 dark:bg-amber-950/40 border border-amber-100 dark:border-amber-900/60">
+                            <span class="text-[11px] font-semibold text-amber-600 dark:text-amber-400 block">Total Sisa</span>
+                            <span id="summary-total-sisa" class="text-sm sm:text-base font-bold text-amber-700 dark:text-amber-300">Rp 0</span>
+                        </div>
+                        <div class="col-span-2 sm:col-span-1 px-3.5 py-2.5 rounded-xl bg-emerald-50/80 dark:bg-emerald-950/40 border border-emerald-100 dark:border-emerald-900/60">
+                            <span class="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 block">Fasilitas Aktif</span>
+                            <span id="summary-aktif-count" class="text-sm sm:text-base font-bold text-emerald-700 dark:text-emerald-300">0 Fasilitas</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Bagian Rincian Pinjaman & Angsuran (1 - 6) -->
+            <div class="space-y-4">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                        <h3 class="text-lg font-bold text-slate-800 dark:text-white">Rincian Pinjaman &amp; Angsuran (1 - 6)</h3>
+                        <p class="text-xs text-slate-500 dark:text-slate-400">Arahkan kursor ke kartu untuk melihat efek kedalaman 3 dimensi</p>
+                    </div>
+
+                    <!-- Tombol Switch Tampilan Kartu / Tabel -->
+                    <div class="inline-flex bg-white dark:bg-slate-900 p-1 rounded-xl border border-slate-200 dark:border-slate-800 shadow-md self-start sm:self-auto">
+                        <button type="button" id="view-cards-btn" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-blue-600 text-white shadow-sm transition-all flex items-center gap-1.5">
+                            <i data-lucide="layout-grid" class="w-3.5 h-3.5"></i>
+                            <span>Kartu 3D</span>
+                        </button>
+                        <button type="button" id="view-table-btn" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-all flex items-center gap-1.5">
+                            <i data-lucide="table" class="w-3.5 h-3.5"></i>
+                            <span>Tabel</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Tampilan Kartu 3D (Grid 1-6) -->
+                <div id="loans-card-container" class="scene-3d grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    <!-- Kartu pinjaman akan dirender oleh JavaScript -->
+                </div>
+
+                <!-- Tampilan Tabel (Responsif) -->
+                <div id="loans-table-container" class="hidden card-3d-surface bg-white dark:bg-slate-900/90 dark:backdrop-blur-md rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden">
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse text-sm">
+                            <thead>
+                                <tr class="bg-slate-50 dark:bg-slate-800/80 border-b border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 text-xs uppercase tracking-wider">
+                                    <th class="py-3.5 px-4 font-semibold">Fasilitas</th>
+                                    <th class="py-3.5 px-4 font-semibold">Tanggal</th>
+                                    <th class="py-3.5 px-4 font-semibold">Pinjaman</th>
+                                    <th class="py-3.5 px-4 font-semibold">Jangk Wakt</th>
+                                    <th class="py-3.5 px-4 font-semibold">Setoran Ke</th>
+                                    <th class="py-3.5 px-4 font-semibold">Angsuran</th>
+                                    <th class="py-3.5 px-4 font-semibold">Kurang Setor</th>
+                                    <th class="py-3.5 px-4 font-semibold">Sisa Pinjaman</th>
+                                    <th class="py-3.5 px-4 font-semibold">Keterangan</th>
+                                </tr>
+                            </thead>
+                            <tbody id="loans-table-body" class="divide-y divide-slate-100 dark:divide-slate-800">
+                                <!-- Baris tabel akan dirender oleh JavaScript -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+        </main>
+
+        <!-- Footer -->
+        <footer class="bg-white dark:bg-slate-900/90 dark:backdrop-blur-md border-t border-slate-200 dark:border-slate-800 py-4 text-center text-xs text-slate-400 transition-colors">
+            &copy; 2026 Sistem Informasi Pinjaman Anggota &bull; Tersinkronisasi dengan Google Sheets
+        </footer>
+    </div>
+
+    <script>
+        // Inisialisasi ikon Lucide dengan aman
+        function safeCreateIcons() {
+            if (typeof lucide !== 'undefined' && typeof lucide.createIcons === 'function') {
+                lucide.createIcons();
+            }
+        }
+        safeCreateIcons();
+
+        // Pengaturan Tema (Terang / Gelap)
+        function applyTheme(isDark) {
+            document.documentElement.classList.toggle('dark', isDark);
+            document.querySelectorAll('.theme-label').forEach(el => {
+                el.textContent = isDark ? 'Terang' : 'Gelap';
+            });
+            try {
+                localStorage.setItem('kpn_theme', isDark ? 'dark' : 'light');
+            } catch (e) {}
+            safeCreateIcons();
+        }
+
+        const savedTheme = (() => {
+            try { return localStorage.getItem('kpn_theme'); } catch (e) { return null; }
+        })();
+        applyTheme(savedTheme === 'dark');
+
+        ['theme-toggle-login', 'theme-toggle-dash'].forEach(btnId => {
+            const btn = document.getElementById(btnId);
+            if (btn) {
+                btn.addEventListener('click', () => {
+                    const isCurrentlyDark = document.documentElement.classList.contains('dark');
+                    applyTheme(!isCurrentlyDark);
+                });
+            }
+        });
+
+        // Konfigurasi Google Sheets:
+        // Sumber tautan: https://docs.google.com/spreadsheets/d/1_GHTI9l7X6VAVQoPfTUfN8Zn9mamkbgOjob3TzFumR0/edit?usp=sharing
+        const SHEET_SHARE_URL = "https://docs.google.com/spreadsheets/d/1_GHTI9l7X6VAVQoPfTUfN8Zn9mamkbgOjob3TzFumR0/edit?usp=sharing";
+        const SPREADSHEET_ID = (SHEET_SHARE_URL.match(/\/d\/([a-zA-Z0-9-_]+)/) || [])[1] || "1_GHTI9l7X6VAVQoPfTUfN8Zn9mamkbgOjob3TzFumR0";
+        const SHEET_CSV_URL = `https://docs.google.com/spreadsheets/d/${SPREADSHEET_ID}/export?format=csv`;
+        const SHEET_GVIZ_CSV_URL = `https://docs.google.com/spreadsheets/d/${SPREADSHEET_ID}/gviz/tq?tqx=out:csv`;
+        const SHEET_HTML_URL = `https://docs.google.com/spreadsheets/d/${SPREADSHEET_ID}/htmlview`;
+
+        // Data Cadangan Demo (digunakan hanya jika pengguna menekan "Coba Masuk Mode Demo" saat spreadsheet masih terkunci/private)
+        const DEMO_MEMBER_DATA = {
+            nip: "198501012010011001",
+            password: "demo",
+            nama: "Anggota Demo KPN UNRAM",
+            unit: "Universitas Mataram (Mode Pratinjau Demo)",
+            loans: [
+                { ke: 1, tanggal: "12/01/2025", pinjaman: "25000000", jangkaWaktu: "24 Bulan", setoranKe: "14", angsuran: "1250000", kurangSetor: "0", sisaPinjaman: "10500000", keterangan: "Pinjaman Reguler Aktif" },
+                { ke: 2, tanggal: "05/06/2025", pinjaman: "5000000", jangkaWaktu: "10 Bulan", setoranKe: "8", angsuran: "550000", kurangSetor: "0", sisaPinjaman: "1000000", keterangan: "Pinjaman Jangka Pendek" },
+                { ke: 3, tanggal: "-", pinjaman: "-", jangkaWaktu: "-", setoranKe: "-", angsuran: "-", kurangSetor: "-", sisaPinjaman: "-", keterangan: "-" },
+                { ke: 4, tanggal: "-", pinjaman: "-", jangkaWaktu: "-", setoranKe: "-", angsuran: "-", kurangSetor: "-", sisaPinjaman: "-", keterangan: "-" },
+                { ke: 5, tanggal: "-", pinjaman: "-", jangkaWaktu: "-", setoranKe: "-", angsuran: "-", kurangSetor: "-", sisaPinjaman: "-", keterangan: "-" },
+                { ke: 6, tanggal: "-", pinjaman: "-", jangkaWaktu: "-", setoranKe: "-", angsuran: "-", kurangSetor: "-", sisaPinjaman: "-", keterangan: "-" }
+            ]
+        };
+
+        // State Aplikasi
+        let usersDatabase = [];
+        let currentUser = null;
+        let currentCredentials = { nip: '', password: '' };
+
+        // Elemen DOM
+        const loginView = document.getElementById('login-view');
+        const dashboardView = document.getElementById('dashboard-view');
+        const loginForm = document.getElementById('login-form');
+        const btnLogin = document.getElementById('btn-login');
+        const btnLoginText = document.getElementById('btn-login-text');
+        const nipInput = document.getElementById('nip');
+        const passInput = document.getElementById('password');
+        const togglePassBtn = document.getElementById('toggle-password');
+
+        // Fungsi Menampilkan Notifikasi (Toast)
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            
+            const colors = {
+                success: 'bg-emerald-600 text-white border-emerald-700',
+                error: 'bg-rose-600 text-white border-rose-700',
+                info: 'bg-slate-800 text-white border-slate-900',
+                warning: 'bg-amber-500 text-white border-amber-600'
+            };
+
+            const icons = {
+                success: 'check-circle',
+                error: 'x-circle',
+                info: 'info',
+                warning: 'alert-triangle'
+            };
+
+            toast.className = `${colors[type]} px-4 py-3 rounded-xl shadow-lg border flex items-center gap-3 text-sm font-medium fade-in`;
+            toast.innerHTML = `
+                <i data-lucide="${icons[type]}" class="w-5 h-5 shrink-0"></i>
+                <span class="flex-grow">${message}</span>
+            `;
+
+            container.appendChild(toast);
+            safeCreateIcons();
+
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateY(-10px)';
+                toast.style.transition = 'all 0.3s ease';
+                setTimeout(() => toast.remove(), 300);
+            }, 4000);
+        }
+
+        // Toggle Lihat Password
+        togglePassBtn.addEventListener('click', () => {
+            const isPass = passInput.type === 'password';
+            passInput.type = isPass ? 'text' : 'password';
+            togglePassBtn.innerHTML = `<i data-lucide="${isPass ? 'eye-off' : 'eye'}" class="w-5 h-5"></i>`;
+            safeCreateIcons();
+        });
+
+        // Animasi Indikator Status Input NIP & Password serta Denyut Tombol Masuk
+        function updateInputAnimations() {
+            const nipBadge = document.getElementById('nip-status-badge');
+            const passBadge = document.getElementById('pass-status-badge');
+            const hasNip = nipInput.value.trim().length > 0;
+            const hasPass = passInput.value.trim().length > 0;
+
+            if (nipBadge) {
+                nipBadge.classList.toggle('hidden', !hasNip);
+                nipBadge.classList.toggle('inline-flex', hasNip);
+            }
+            if (passBadge) {
+                passBadge.classList.toggle('hidden', !hasPass);
+                passBadge.classList.toggle('inline-flex', hasPass);
+            }
+            if (btnLogin) {
+                btnLogin.classList.toggle('btn-pulse-ready', hasNip && hasPass && !btnLogin.disabled);
+            }
+        }
+
+        nipInput.addEventListener('input', updateInputAnimations);
+        passInput.addEventListener('input', updateInputAnimations);
+
+        // Animasi Huruf 3D Bergelombang pada Tulisan "KPN UNRAM"
+        function animatePortalTitle() {
+            const titleEl = document.getElementById('portal-main-title');
+            if (!titleEl) return;
+            const text = 'KPN UNRAM';
+            titleEl.innerHTML = '';
+            Array.from(text).forEach((char, idx) => {
+                if (char === ' ') {
+                    const space = document.createElement('span');
+                    space.innerHTML = '&nbsp;';
+                    space.className = 'inline-block w-1.5';
+                    titleEl.appendChild(space);
+                } else {
+                    const span = document.createElement('span');
+                    span.textContent = char;
+                    span.className = 'portal-char';
+                    span.style.setProperty('--char-delay', `${idx * 45}ms`);
+                    titleEl.appendChild(span);
+                }
+            });
+        }
+
+        // Animasi Typewriter Halus pada Subjudul Login
+        function animateLoginSubtitle() {
+            const subtitleEl = document.getElementById('login-subtitle');
+            if (!subtitleEl) return;
+            const fullText = 'Silakan masuk menggunakan NIP dan Password Anda';
+            subtitleEl.textContent = '';
+            let idx = 0;
+            const timer = setInterval(() => {
+                subtitleEl.textContent += fullText.charAt(idx);
+                idx++;
+                if (idx >= fullText.length) clearInterval(timer);
+            }, 22);
+        }
+
+        // Sistem Interaktif 3D Tilt + Sorotan Cahaya Dinamis (Specular Glare) untuk Semua Kartu 3D
+        function attach3DTilt(el) {
+            if (!el || el.dataset.tiltBound === '1') return;
+            el.dataset.tiltBound = '1';
+            const maxAngle = parseFloat(el.dataset.tilt3d || '8');
+
+            el.addEventListener('mousemove', (e) => {
+                if (window.innerWidth < 768) return;
+                const rect = el.getBoundingClientRect();
+                const relX = (e.clientX - rect.left) / rect.width;
+                const relY = (e.clientY - rect.top) / rect.height;
+                const rotateY = (relX - 0.5) * (maxAngle * 2);
+                const rotateX = -(relY - 0.5) * (maxAngle * 2);
+
+                el.style.setProperty('--glare-x', `${(relX * 100).toFixed(1)}%`);
+                el.style.setProperty('--glare-y', `${(relY * 100).toFixed(1)}%`);
+                el.style.transform = `perspective(1200px) rotateX(${rotateX.toFixed(2)}deg) rotateY(${rotateY.toFixed(2)}deg) translateZ(8px)`;
+            });
+
+            el.addEventListener('mouseleave', () => {
+                el.style.transform = 'perspective(1200px) rotateX(0deg) rotateY(0deg) translateZ(0px)';
+            });
+        }
+
+        function initAll3DCards() {
+            document.querySelectorAll('[data-tilt-3d]').forEach(attach3DTilt);
+        }
+        initAll3DCards();
+
+        // Efek Animasi Ripple saat Tombol Masuk Diklik
+        btnLogin.addEventListener('click', function(e) {
+            if (this.disabled) return;
+            const rect = this.getBoundingClientRect();
+            const ripple = document.createElement('span');
+            const size = Math.max(rect.width, rect.height);
+            ripple.style.width = ripple.style.height = `${size}px`;
+            ripple.style.left = `${e.clientX - rect.left - size / 2}px`;
+            ripple.style.top = `${e.clientY - rect.top - size / 2}px`;
+            ripple.className = 'ripple-circle';
+            this.appendChild(ripple);
+            setTimeout(() => ripple.remove(), 650);
+        });
+
+        // Parser CSV dari Google Sheets
+        function parseCSV(str) {
+            const arr = [];
+            let quote = false;
+            let row = 0, col = 0;
+            for (let c = 0; c < str.length; c++) {
+                let cc = str[c], nc = str[c+1];
+                arr[row] = arr[row] || [];
+                arr[row][col] = arr[row][col] || '';
+                if (cc == '"' && quote && nc == '"') { arr[row][col] += cc; ++c; continue; }
+                if (cc == '"') { quote = !quote; continue; }
+                if (cc == ',' && !quote) { ++col; continue; }
+                if (cc == '\r' && nc == '\n' && !quote) { ++row; col = 0; ++c; continue; }
+                if (cc == '\n' && !quote) { ++row; col = 0; continue; }
+                if (cc == '\r' && !quote) { ++row; col = 0; continue; }
+                arr[row][col] += cc;
+            }
+            return arr;
+        }
+
+        // Parser HTML table dari tautan htmlview (fallback jika CSV dibatasi)
+        function parsePubHtml(htmlText) {
+            const parser = new DOMParser();
+            const doc = parser.parseFromString(htmlText, 'text/html');
+            const table = doc.querySelector('table.waffle') || doc.querySelector('table');
+            if (!table) return [];
+            const rows = [];
+            table.querySelectorAll('tr').forEach(tr => {
+                const cells = Array.from(tr.querySelectorAll('td, th')).map(td => td.textContent.trim());
+                if (cells.some(c => c !== '')) {
+                    rows.push(cells);
+                }
+            });
+            return rows;
+        }
+
+        // Fallback JSONP menggunakan Google Visualization API (bekerja lancar meskipun file HTML dibuka dari file://)
+        function fetchViaGvizJsonp() {
+            return new Promise((resolve, reject) => {
+                const callbackName = 'gvizCallback_' + Date.now() + '_' + Math.floor(Math.random() * 10000);
+                const script = document.createElement('script');
+                const timeout = setTimeout(() => {
+                    cleanup();
+                    reject(new Error('Timeout saat menghubungi Google Sheets API.'));
+                }, 7000);
+
+                function cleanup() {
+                    clearTimeout(timeout);
+                    delete window[callbackName];
+                    if (script.parentNode) script.parentNode.removeChild(script);
+                }
+
+                window[callbackName] = function(response) {
+                    cleanup();
+                    try {
+                        if (!response || response.status === 'error' || !response.table) {
+                            reject(new Error('Google Sheets masih bersifat pribadi (Private).'));
+                            return;
+                        }
+                        const cols = response.table.cols.map(c => (c && (c.label || c.id)) ? String(c.label || c.id).trim() : '');
+                        const rows = [cols];
+                        (response.table.rows || []).forEach(r => {
+                            if (!r || !r.c) return;
+                            const rowCells = r.c.map(cell => {
+                                if (!cell) return '';
+                                return (cell.f !== undefined && cell.f !== null) ? String(cell.f).trim() : (cell.v !== undefined && cell.v !== null ? String(cell.v).trim() : '');
+                            });
+                            rows.push(rowCells);
+                        });
+                        const users = buildUsersFromRows(rows);
+                        if (users.length > 0) {
+                            resolve(users);
+                        } else {
+                            reject(new Error("Kolom 'NIP' atau data anggota tidak ditemukan pada spreadsheet."));
+                        }
+                    } catch (err) {
+                        reject(err);
+                    }
+                };
+
+                script.onerror = function() {
+                    cleanup();
+                    reject(new Error('Akses Google Sheets ditolak (periksa izin berbagi "Siapa saja yang memiliki link").'));
+                };
+
+                script.src = `https://docs.google.com/spreadsheets/d/${SPREADSHEET_ID}/gviz/tq?tqx=responseHandler:${callbackName}&_t=${Date.now()}`;
+                document.head.appendChild(script);
+            });
+        }
+
+        // Pemetaan satu baris array sel dengan headers ke objek anggota
+        function mapSingleRecord(record, headers) {
+            if (!Array.isArray(record) || !Array.isArray(headers)) return null;
+
+            const findCol = (keywords, exclude = []) => {
+                return headers.findIndex(h => {
+                    const matchAll = keywords.every(k => h.includes(k.toLowerCase()));
+                    const matchNone = exclude.every(e => !h.includes(e.toLowerCase()));
+                    return matchAll && matchNone;
+                });
+            };
+            const getVal = (idx) => (idx !== -1 && record[idx] !== undefined && record[idx] !== null) ? String(record[idx]).trim() : '';
+
+            const nipIdx = findCol(['nip']);
+            const nipVal = getVal(nipIdx);
+            if (!nipVal || nipVal.toUpperCase() === 'NIP') return null;
+
+            const passIdx = findCol(['pass']) !== -1 ? findCol(['pass']) : findCol(['sandi']);
+            const namaIdx = findCol(['nama']);
+            const unitIdx = findCol(['unit']) !== -1 ? findCol(['unit']) : findCol(['fak']);
+            const defJw = getVal(findCol(['jangk']) !== -1 ? findCol(['jangk']) : findCol(['waktu'])) || '-';
+            const defSk = getVal(findCol(['setoran ke']) !== -1 ? findCol(['setoran ke']) : findCol(['setoran'])) || '-';
+            const defKs = getVal(findCol(['kurang'])) || '-';
+
+            return {
+                nip: nipVal,
+                password: getVal(passIdx),
+                nama: getVal(namaIdx) || 'Anggota',
+                unit: getVal(unitIdx) || '-',
+                loans: [1, 2, 3, 4, 5, 6].map(n => {
+                    const s = String(n);
+                    const tgl = getVal(findCol(['tanggal', s]) !== -1 ? findCol(['tanggal', s]) : findCol(['tgl', s]));
+                    const pnj = getVal(findCol(['pinjaman', s], ['sisa']));
+                    const jw = getVal(findCol(['jangk', s]) !== -1 ? findCol(['jangk', s]) : findCol(['waktu', s]));
+                    const sk = getVal(findCol(['setoran', s]));
+                    const ang = getVal(findCol(['angsuran', s]));
+                    const ks = getVal(findCol(['kurang', s]));
+                    const sisa = getVal(findCol(['sisa', s]));
+                    const ket = getVal(findCol(['keterangan', s]) !== -1 ? findCol(['keterangan', s]) : findCol(['ket', s]));
+
+                    return {
+                        ke: n,
+                        tanggal: tgl || '-',
+                        pinjaman: pnj || '-',
+                        jangkaWaktu: jw || (n === 1 ? defJw : '-'),
+                        setoranKe: sk || (n === 1 ? defSk : '-'),
+                        angsuran: ang || '-',
+                        kurangSetor: ks || (n === 1 ? defKs : '-'),
+                        sisaPinjaman: sisa || '-',
+                        keterangan: ket || '-'
+                    };
+                })
+            };
+        }
+
+        // Mengonversi baris mentah (2D array) menjadi array objek user terstruktur
+        function buildUsersFromRows(rows) {
+            if (!Array.isArray(rows) || rows.length < 2) return [];
+            let headerIdx = rows.findIndex(r => Array.isArray(r) && r.some(c => c && String(c).trim().toUpperCase() === 'NIP'));
+            if (headerIdx === -1) headerIdx = 0;
+            const headers = rows[headerIdx].map(h => (h || '').toString().trim().toLowerCase());
+            return rows.slice(headerIdx + 1).map(r => mapSingleRecord(r, headers)).filter(Boolean);
+        }
+
+        // Mengambil Data langsung dari Google Sheets
+        async function fetchFromGoogleSheets(forceRefresh = false) {
+            const cacheBuster = forceRefresh ? `&_t=${Date.now()}` : '';
+            const banner = document.getElementById('sheet-connection-banner');
+
+            // 1. Prioritaskan JSONP via Google Visualization API (bebas blokir CORS di iframe/blob/lokal)
+            try {
+                const jsonpUsers = await fetchViaGvizJsonp();
+                if (jsonpUsers.length > 0) {
+                    if (banner) banner.classList.add('hidden');
+                    return jsonpUsers;
+                }
+            } catch (err) {
+                console.warn("Metode JSONP belum berhasil:", err.message);
+            }
+
+            // 2. Coba endpoint gviz CSV & export CSV langsung
+            const directUrls = [
+                `${SHEET_GVIZ_CSV_URL}${cacheBuster}`,
+                `${SHEET_CSV_URL}${cacheBuster}`
+            ];
+
+            for (const url of directUrls) {
+                try {
+                    const res = await fetch(url, { cache: 'no-store' });
+                    if (res.ok) {
+                        const text = await res.text();
+                        if (!text.trim().startsWith('<!DOCTYPE') && !text.includes('ServiceLogin')) {
+                            const rows = parseCSV(text);
+                            const users = buildUsersFromRows(rows);
+                            if (users.length > 0) {
+                                if (banner) banner.classList.add('hidden');
+                                return users;
+                            }
+                        }
+                    }
+                } catch (err) {
+                    console.warn("Fetch langsung dilewati:", err.message);
+                }
+            }
+
+            // 3. Coba melalui CORS Proxy publik (mengatasi pembatasan CORS di lingkungan pratinjau blob:)
+            const proxyUrls = [
+                `https://api.allorigins.win/raw?url=${encodeURIComponent(SHEET_CSV_URL)}`,
+                `https://corsproxy.io/?${encodeURIComponent(SHEET_CSV_URL)}`
+            ];
+
+            for (const proxyUrl of proxyUrls) {
+                try {
+                    const proxyRes = await fetch(proxyUrl, { cache: 'no-store' });
+                    if (proxyRes.ok) {
+                        const text = await proxyRes.text();
+                        if (text.trim().startsWith('<!DOCTYPE') || text.includes('ServiceLogin') || text.includes('accounts.google.com')) {
+                            // Spreadsheet terbukti masih dikunci (Private)
+                            break;
+                        }
+                        const rows = parseCSV(text);
+                        const users = buildUsersFromRows(rows);
+                        if (users.length > 0) {
+                            if (banner) banner.classList.add('hidden');
+                            return users;
+                        }
+                    }
+                } catch (err) {
+                    console.warn("Proxy CORS dilewati:", err.message);
+                }
+            }
+
+            // Tampilkan panduan izin akses Google Sheets + opsi Demo pada form login
+            if (banner) banner.classList.remove('hidden');
+
+            throw new Error(
+                'Spreadsheet belum dapat dibaca. Pastikan akses berbagi Google Sheets disetel ke "Siapa saja yang memiliki link dapat melihat", atau gunakan tombol "Coba Masuk Mode Demo".'
+            );
+        }
+
+        // Muat data awal saat halaman dibuka
+        async function preloadSheetData() {
+            try {
+                const users = await fetchFromGoogleSheets(false);
+                if (users.length > 0) {
+                    usersDatabase = users;
+                }
+            } catch (err) {
+                console.info("Menunggu izin akses publik Google Sheets:", err.message);
+            }
+        }
+
+        // Format angka rupiah jika value berupa angka murni, atau tampilkan apa adanya jika sudah terformat
+        function formatDisplayValue(val) {
+            if (val === undefined || val === null || val === '-' || val === '') return '-';
+            const strVal = String(val).trim();
+            if (!strVal || strVal === '-') return '-';
+            if (/[a-zA-Z\/\-]/.test(strVal) && !/^\d+$/.test(strVal.replace(/[.,]/g, ''))) {
+                return strVal;
+            }
+            if (/^\d+$/.test(strVal)) {
+                const num = parseInt(strVal, 10);
+                if (num === 0) return 'Rp 0';
+                return 'Rp ' + num.toLocaleString('id-ID');
+            }
+            return strVal;
+        }
+
+        // Ekstrak angka numerik dari string mata uang untuk kalkulasi & animasi count-up
+        function parseNumericCurrency(val) {
+            if (val === undefined || val === null || val === '-' || val === '') return 0;
+            const cleaned = String(val).replace(/[^0-9]/g, '');
+            return cleaned ? parseInt(cleaned, 10) : 0;
+        }
+
+        // Animasi Angka Menghitung Naik (Count-Up Animation)
+        function animateCounterValue(el, targetValue, prefix = 'Rp ', suffix = '', duration = 900) {
+            if (!el) return;
+            const startTime = performance.now();
+            function step(now) {
+                const elapsed = now - startTime;
+                const progress = Math.min(elapsed / duration, 1);
+                const easeOut = 1 - Math.pow(1 - progress, 3);
+                const current = Math.round(targetValue * easeOut);
+                el.textContent = `${prefix}${current.toLocaleString('id-ID')}${suffix}`;
+                if (progress < 1) {
+                    requestAnimationFrame(step);
+                }
+            }
+            requestAnimationFrame(step);
+        }
+
+        // Helper set status loading pada tombol login
+        function setLoginLoading(isLoading) {
+            btnLogin.disabled = isLoading;
+            if (btnLoginText) {
+                btnLoginText.textContent = isLoading ? 'Memverifikasi...' : 'Masuk ke Sistem';
+            }
+            const btnIcon = document.getElementById('btn-login-icon');
+            if (btnIcon) {
+                btnIcon.setAttribute('data-lucide', isLoading ? 'loader-2' : 'arrow-right');
+                if (isLoading) {
+                    btnIcon.classList.add('animate-spin');
+                } else {
+                    btnIcon.classList.remove('animate-spin');
+                }
+                safeCreateIcons();
+            }
+        }
+
+        // Animasi goyang jika input tidak valid / gagal login
+        function triggerShake(elementId) {
+            const el = document.getElementById(elementId);
+            if (!el) return;
+            el.classList.remove('shake-invalid');
+            void el.offsetWidth;
+            el.classList.add('shake-invalid');
+        }
+
+        // Normalisasi NIP (menghapus spasi berlebih untuk pencocokan akurat)
+        function normalizeNip(val) {
+            return String(val || '').replace(/\s+/g, '').toLowerCase();
+        }
+
+        // Proses Login dengan data dari Google Sheets
+        loginForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const inputNip = nipInput.value.trim();
+            const inputPass = passInput.value.trim();
+
+            if (!inputNip || !inputPass) {
+                if (!inputNip) triggerShake('nip-field-wrapper');
+                if (!inputPass) triggerShake('password-field-wrapper');
+                showToast('Harap isi NIP dan Password terlebih dahulu.', 'warning');
+                return;
+            }
+
+            setLoginLoading(true);
+
+            try {
+                // Pastikan database terisi atau muat ulang dari Google Sheets jika kosong
+                if (usersDatabase.length === 0) {
+                    usersDatabase = await fetchFromGoogleSheets(true);
+                }
+
+                let found = usersDatabase.find(u => normalizeNip(u.nip) === normalizeNip(inputNip));
+
+                // Jika tidak ketemu di cache awal, sinkronkan ulang terbaru dari Google Sheets
+                if (!found) {
+                    usersDatabase = await fetchFromGoogleSheets(true);
+                    found = usersDatabase.find(u => normalizeNip(u.nip) === normalizeNip(inputNip));
+                }
+
+                if (!found) {
+                    triggerShake('nip-field-wrapper');
+                    throw new Error('NIP tidak ditemukan dalam database Google Sheets.');
+                }
+
+                if (found.password !== inputPass) {
+                    triggerShake('password-field-wrapper');
+                    throw new Error('Password yang Anda masukkan salah.');
+                }
+
+                // Login Berhasil
+                currentUser = found;
+                currentCredentials = { nip: inputNip, password: inputPass };
+                showToast(`Selamat datang, ${currentUser.nama}!`, 'success');
+                
+                // Transisi tampilan
+                loginView.classList.add('hidden');
+                dashboardView.classList.remove('hidden');
+                renderDashboard(currentUser);
+
+            } catch (err) {
+                console.warn("Gagal memuat data Google Sheets:", err.message);
+                showToast(err.message || 'Gagal memuat data dari Google Sheets.', 'warning');
+            } finally {
+                setLoginLoading(false);
+            }
+        });
+
+        // Tombol Masuk Mode Demo jika Spreadsheet masih terkunci/Private
+        const btnDemoLogin = document.getElementById('btn-demo-login');
+        if (btnDemoLogin) {
+            btnDemoLogin.addEventListener('click', () => {
+                currentUser = DEMO_MEMBER_DATA;
+                currentCredentials = { nip: DEMO_MEMBER_DATA.nip, password: DEMO_MEMBER_DATA.password };
+                showToast('Masuk menggunakan Mode Demo Pratinjau.', 'info');
+                loginView.classList.add('hidden');
+                dashboardView.classList.remove('hidden');
+                renderDashboard(currentUser);
+            });
+        }
+
+        // Render Data ke Halaman Dasbor
+        function renderDashboard(user) {
+            // Inisial Nama
+            const initials = user.nama
+                .split(' ')
+                .slice(0, 2)
+                .map(n => n[0])
+                .join('')
+                .toUpperCase() || 'US';
+            document.getElementById('avatar-initials').textContent = initials;
+
+            // Informasi Utama
+            document.getElementById('disp-nama').textContent = user.nama;
+            document.getElementById('disp-nip').textContent = `NIP: ${user.nip}`;
+            document.getElementById('disp-unit').textContent = user.unit;
+
+            // Hitung Ringkasan Total Pinjaman, Total Sisa & Fasilitas Aktif
+            let totalPinjamanNum = 0;
+            let totalSisaNum = 0;
+            let activeFacilitiesCount = 0;
+
+            user.loans.forEach(l => {
+                const pNum = parseNumericCurrency(l.pinjaman);
+                const sNum = parseNumericCurrency(l.sisaPinjaman);
+                totalPinjamanNum += pNum;
+                totalSisaNum += sNum;
+                if (pNum > 0 || sNum > 0 || (l.tanggal !== '-' && l.tanggal !== '')) {
+                    activeFacilitiesCount++;
+                }
+            });
+
+            animateCounterValue(document.getElementById('summary-total-pinjaman'), totalPinjamanNum, 'Rp ', '', 950);
+            animateCounterValue(document.getElementById('summary-total-sisa'), totalSisaNum, 'Rp ', '', 1050);
+            animateCounterValue(document.getElementById('summary-aktif-count'), activeFacilitiesCount, '', ' Fasilitas', 700);
+
+            // Render Kartu Pinjaman 1 - 6
+            const cardContainer = document.getElementById('loans-card-container');
+            if (cardContainer) cardContainer.innerHTML = '';
+
+            // Render Tabel Pinjaman 1 - 6
+            const tableBody = document.getElementById('loans-table-body');
+            if (tableBody) tableBody.innerHTML = '';
+
+            user.loans.forEach(loan => {
+                const hasData = (loan.pinjaman !== '-' && loan.pinjaman !== '' && loan.pinjaman !== '0') ||
+                                (loan.sisaPinjaman !== '-' && loan.sisaPinjaman !== '' && loan.sisaPinjaman !== '0') ||
+                                (loan.tanggal !== '-' && loan.tanggal !== '');
+
+                const pNum = parseNumericCurrency(loan.pinjaman);
+                const sNum = parseNumericCurrency(loan.sisaPinjaman);
+                let paidPercent = 0;
+                if (pNum > 0) {
+                    paidPercent = Math.max(0, Math.min(100, Math.round(((pNum - sNum) / pNum) * 100)));
+                } else if (hasData && sNum === 0) {
+                    paidPercent = 100;
+                }
+
+                const badgeClass = hasData 
+                    ? 'bg-blue-50 dark:bg-blue-950/70 text-blue-700 dark:text-blue-300 border-blue-200 dark:border-blue-800' 
+                    : 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 border-slate-200 dark:border-slate-700';
+
+                // 1. Buat Elemen Kartu 3D Berlapis dengan Efek Tilt & Kilau Cahaya
+                if (cardContainer) {
+                    const card = document.createElement('div');
+                    card.setAttribute('data-tilt-3d', '9');
+                    card.style.animationDelay = `${(loan.ke - 1) * 85}ms`;
+                    card.className = `card-3d-surface card-stagger relative bg-white/95 dark:bg-slate-900/90 dark:backdrop-blur-md rounded-2xl p-5 border ${hasData ? 'border-slate-200 dark:border-slate-700/90' : 'border-slate-200/60 dark:border-slate-800/60 opacity-85'} flex flex-col justify-between`;
+                    
+                    card.innerHTML = `
+                        <div class="glare-3d"></div>
+                        <div style="transform-style: preserve-3d;">
+                            <div class="flex items-center justify-between pb-3 mb-3 border-b border-slate-100 dark:border-slate-800">
+                                <span class="layer-z-20 px-2.5 py-1 rounded-lg text-xs font-bold border shadow-sm ${badgeClass}">
+                                    Fasilitas #${loan.ke}
+                                </span>
+                                <span class="layer-z-10 text-xs text-slate-500 dark:text-slate-400 flex items-center gap-1">
+                                    <i data-lucide="calendar" class="w-3.5 h-3.5 text-slate-400"></i>
+                                    Tanggal ${loan.ke}: <strong class="text-slate-700 dark:text-slate-200">${loan.tanggal}</strong>
+                                </span>
+                            </div>
+
+                            <div class="layer-z-10 space-y-2.5 text-sm">
+                                <div class="flex justify-between items-center">
+                                    <span class="text-slate-500 dark:text-slate-400 text-xs">Pinjaman ${loan.ke}</span>
+                                    <span class="font-bold text-slate-800 dark:text-white">${formatDisplayValue(loan.pinjaman)}</span>
+                                </div>
+                                <div class="flex justify-between items-center">
+                                    <span class="text-slate-500 dark:text-slate-400 text-xs">Jangk Wakt ${loan.ke}</span>
+                                    <span class="font-medium text-slate-700 dark:text-slate-200">${loan.jangkaWaktu}</span>
+                                </div>
+                                <div class="flex justify-between items-center">
+                                    <span class="text-slate-500 dark:text-slate-400 text-xs">Setoran Ke ${loan.ke}</span>
+                                    <span class="font-medium text-emerald-600 dark:text-emerald-400">${loan.setoranKe}</span>
+                                </div>
+                                <div class="flex justify-between items-center">
+                                    <span class="text-slate-500 dark:text-slate-400 text-xs">Angsuran ${loan.ke}</span>
+                                    <span class="font-semibold text-indigo-600 dark:text-indigo-400">${formatDisplayValue(loan.angsuran)}</span>
+                                </div>
+                                <div class="flex justify-between items-center">
+                                    <span class="text-slate-500 dark:text-slate-400 text-xs">Kurang Setor ${loan.ke}</span>
+                                    <span class="font-semibold text-rose-600 dark:text-rose-400">${formatDisplayValue(loan.kurangSetor)}</span>
+                                </div>
+                                <div class="flex justify-between items-center pt-2 border-t border-dashed border-slate-200 dark:border-slate-700">
+                                    <span class="text-slate-600 dark:text-slate-300 font-medium text-xs">Sisa Pinjaman ${loan.ke}</span>
+                                    <span class="font-bold ${hasData ? 'text-amber-600 dark:text-amber-400' : 'text-slate-500 dark:text-slate-400'}">${formatDisplayValue(loan.sisaPinjaman)}</span>
+                                </div>
+                                ${hasData && pNum > 0 ? `
+                                <div class="pt-1.5">
+                                    <div class="flex justify-between items-center text-[11px] mb-1">
+                                        <span class="text-slate-400">Progres Pelunasan</span>
+                                        <span class="font-semibold text-emerald-600 dark:text-emerald-400">${paidPercent}%</span>
+                                    </div>
+                                    <div class="w-full h-1.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+                                        <div class="h-full bg-gradient-to-r from-blue-500 to-emerald-500 rounded-full transition-all duration-1000 ease-out" style="width: ${paidPercent}%"></div>
+                                    </div>
+                                </div>
+                                ` : ''}
+                            </div>
+                        </div>
+
+                        <div class="layer-z-10 mt-4 pt-3 border-t border-slate-100 dark:border-slate-800 bg-slate-50/90 dark:bg-slate-800/70 -mx-5 -mb-5 px-5 py-3 rounded-b-2xl">
+                            <span class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider block">Keterangan ${loan.ke}</span>
+                            <p class="text-xs font-medium text-slate-700 dark:text-slate-200 mt-0.5">${loan.keterangan}</p>
+                        </div>
+                    `;
+                    cardContainer.appendChild(card);
+                    attach3DTilt(card);
+                }
+
+                // 2. Buat Baris Tabel
+                if (tableBody) {
+                    const tr = document.createElement('tr');
+                    tr.className = "hover:bg-slate-50/80 dark:hover:bg-slate-800/50 transition-colors";
+                    tr.innerHTML = `
+                        <td class="py-3.5 px-4 font-semibold text-slate-800 dark:text-white whitespace-nowrap">Pinjaman ${loan.ke}</td>
+                        <td class="py-3.5 px-4 text-slate-600 dark:text-slate-300 whitespace-nowrap">${loan.tanggal}</td>
+                        <td class="py-3.5 px-4 font-bold text-slate-800 dark:text-white whitespace-nowrap">${formatDisplayValue(loan.pinjaman)}</td>
+                        <td class="py-3.5 px-4 text-slate-700 dark:text-slate-300 whitespace-nowrap">${loan.jangkaWaktu}</td>
+                        <td class="py-3.5 px-4 font-medium text-emerald-600 dark:text-emerald-400 whitespace-nowrap">${loan.setoranKe}</td>
+                        <td class="py-3.5 px-4 font-medium text-indigo-600 dark:text-indigo-400 whitespace-nowrap">${formatDisplayValue(loan.angsuran)}</td>
+                        <td class="py-3.5 px-4 font-medium text-rose-600 dark:text-rose-400 whitespace-nowrap">${formatDisplayValue(loan.kurangSetor)}</td>
+                        <td class="py-3.5 px-4 font-bold text-amber-600 dark:text-amber-400 whitespace-nowrap">${formatDisplayValue(loan.sisaPinjaman)}</td>
+                        <td class="py-3.5 px-4 text-slate-600 dark:text-slate-300">${loan.keterangan}</td>
+                    `;
+                    tableBody.appendChild(tr);
+                }
+            });
+
+            safeCreateIcons();
+        }
+
+        // Toggle Tampilan Kartu vs Tabel di Dasbor
+        const viewCardsBtn = document.getElementById('view-cards-btn');
+        const viewTableBtn = document.getElementById('view-table-btn');
+        const loansCardContainer = document.getElementById('loans-card-container');
+        const loansTableContainer = document.getElementById('loans-table-container');
+
+        if (viewCardsBtn && viewTableBtn && loansCardContainer && loansTableContainer) {
+            viewCardsBtn.addEventListener('click', () => {
+                loansTableContainer.classList.add('hidden');
+                loansCardContainer.classList.remove('hidden', 'view-switch-anim');
+                void loansCardContainer.offsetWidth;
+                loansCardContainer.classList.add('view-switch-anim');
+                viewCardsBtn.className = "px-3 py-1.5 rounded-lg text-xs font-semibold bg-blue-600 text-white shadow-sm transition-all flex items-center gap-1.5";
+                viewTableBtn.className = "px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-all flex items-center gap-1.5";
+            });
+
+            viewTableBtn.addEventListener('click', () => {
+                loansCardContainer.classList.add('hidden');
+                loansTableContainer.classList.remove('hidden', 'view-switch-anim');
+                void loansTableContainer.offsetWidth;
+                loansTableContainer.classList.add('view-switch-anim');
+                viewTableBtn.className = "px-3 py-1.5 rounded-lg text-xs font-semibold bg-blue-600 text-white shadow-sm transition-all flex items-center gap-1.5";
+                viewCardsBtn.className = "px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-all flex items-center gap-1.5";
+            });
+        }
+
+        // Tombol Muat Ulang Data dari Google Sheets
+        document.getElementById('btn-sync-dash').addEventListener('click', async function() {
+            if (!currentUser) return;
+            const icon = this.querySelector('svg, i');
+            if (icon) {
+                icon.classList.remove('spin-once');
+                void icon.offsetWidth;
+                icon.classList.add('spin-once');
+            }
+            showToast('Menyinkronkan ulang data dari Google Sheets...', 'info');
+            try {
+                const updatedUsers = await fetchFromGoogleSheets(true);
+                usersDatabase = updatedUsers;
+                const updated = usersDatabase.find(u => normalizeNip(u.nip) === normalizeNip(currentUser.nip));
+
+                if (updated) {
+                    currentUser = updated;
+                    renderDashboard(currentUser);
+                    showToast('Data berhasil diperbarui dari Google Sheets.', 'success');
+                } else {
+                    showToast('Data anggota tidak ditemukan setelah sinkronisasi.', 'warning');
+                }
+            } catch (err) {
+                showToast('Gagal menyinkronkan data: ' + err.message, 'error');
+            }
+        });
+
+        // Tombol Keluar (Logout)
+        document.getElementById('btn-logout').addEventListener('click', () => {
+            currentUser = null;
+            currentCredentials = { nip: '', password: '' };
+            nipInput.value = '';
+            passInput.value = '';
+            updateInputAnimations();
+            dashboardView.classList.add('hidden');
+            loginView.classList.remove('hidden');
+            animatePortalTitle();
+            animateLoginSubtitle();
+            showToast('Anda telah keluar dari sistem.', 'info');
+        });
+
+        // Jalankan preload data & animasi awal saat halaman pertama kali dibuka
+        function initLoginParticles() {
+            const canvas = document.getElementById('login-particles-canvas');
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+            let particles = [];
+            let mouse = { x: null, y: null };
+
+            function resizeCanvas() {
+                const parent = canvas.parentElement;
+                canvas.width = parent ? parent.clientWidth : window.innerWidth;
+                canvas.height = parent ? parent.clientHeight : window.innerHeight;
+            }
+            resizeCanvas();
+            window.addEventListener('resize', resizeCanvas);
+
+            const loginContainer = document.getElementById('login-view');
+            if (loginContainer) {
+                loginContainer.addEventListener('mousemove', (e) => {
+                    const rect = canvas.getBoundingClientRect();
+                    mouse.x = e.clientX - rect.left;
+                    mouse.y = e.clientY - rect.top;
+                });
+                loginContainer.addEventListener('mouseleave', () => {
+                    mouse.x = null;
+                    mouse.y = null;
+                });
+            }
+
+            const count = Math.min(45, Math.floor((canvas.width * canvas.height) / 22000));
+            for (let i = 0; i < count; i++) {
+                particles.push({
+                    x: Math.random() * canvas.width,
+                    y: Math.random() * canvas.height,
+                    vx: (Math.random() - 0.5) * 0.55,
+                    vy: (Math.random() - 0.5) * 0.55,
+                    r: Math.random() * 2 + 1.2
+                });
+            }
+
+            function drawParticles() {
+                if (loginView.classList.contains('hidden')) {
+                    requestAnimationFrame(drawParticles);
+                    return;
+                }
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                const isDark = document.documentElement.classList.contains('dark');
+                const dotColor = isDark ? 'rgba(96, 165, 250, 0.55)' : 'rgba(37, 99, 235, 0.35)';
+
+                particles.forEach((p, idx) => {
+                    p.x += p.vx;
+                    p.y += p.vy;
+                    if (p.x < 0 || p.x > canvas.width) p.vx *= -1;
+                    if (p.y < 0 || p.y > canvas.height) p.vy *= -1;
+
+                    ctx.beginPath();
+                    ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+                    ctx.fillStyle = dotColor;
+                    ctx.fill();
+
+                    for (let j = idx + 1; j < particles.length; j++) {
+                        const p2 = particles[j];
+                        const dist = Math.hypot(p.x - p2.x, p.y - p2.y);
+                        if (dist < 120) {
+                            ctx.beginPath();
+                            ctx.moveTo(p.x, p.y);
+                            ctx.lineTo(p2.x, p2.y);
+                            ctx.strokeStyle = isDark
+                                ? `rgba(96, 165, 250, ${(1 - dist / 120) * 0.22})`
+                                : `rgba(37, 99, 235, ${(1 - dist / 120) * 0.16})`;
+                            ctx.lineWidth = 0.8;
+                            ctx.stroke();
+                        }
+                    }
+
+                    if (mouse.x !== null && mouse.y !== null) {
+                        const mDist = Math.hypot(p.x - mouse.x, p.y - mouse.y);
+                        if (mDist < 150) {
+                            ctx.beginPath();
+                            ctx.moveTo(p.x, p.y);
+                            ctx.lineTo(mouse.x, mouse.y);
+                            ctx.strokeStyle = isDark
+                                ? `rgba(129, 140, 248, ${(1 - mDist / 150) * 0.4})`
+                                : `rgba(79, 70, 229, ${(1 - mDist / 150) * 0.3})`;
+                            ctx.lineWidth = 1;
+                            ctx.stroke();
+                        }
+                    }
+                });
+
+                requestAnimationFrame(drawParticles);
+            }
+            requestAnimationFrame(drawParticles);
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            initLoginParticles();
+            animatePortalTitle();
+            animateLoginSubtitle();
+            preloadSheetData();
+        });
+    </script>
+</body>
+</html>
